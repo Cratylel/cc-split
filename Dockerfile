@@ -1,0 +1,10 @@
+FROM golang:1.27-alpine AS build
+WORKDIR /src
+COPY go.mod *.go ./
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /cc-split .
+
+FROM scratch
+COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/
+COPY --from=build /cc-split /cc-split
+USER 1000:1000
+ENTRYPOINT ["/cc-split"]

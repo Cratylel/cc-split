@@ -69,3 +69,16 @@ Anthropic token.**
 - `claude-router-*` (LiteLLM's names for non-Claude models) goes to `ALT_BASE`.
 - Message threads are refused on the `ALT_BASE` route with `thread_unsupported_request`, so the client resends the full conversation.
 - Web search may still go through Anthropic, even when the session uses an `ALT_BASE` model: in `split` mode, any request naming a `claude-*` model goes to Anthropic.
+
+## Subagents
+
+To get subagents to work, you must define a custom subagent type at
+`~/.claude/agents/deepseek.md`:
+
+```markdown
+---
+name: deepseek
+description: Delegate when asked to use a deepseek subagent
+model: deepseek[1m]
+---
+```

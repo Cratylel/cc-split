@@ -238,3 +238,30 @@ func TestLookupASkipsHostsFile(t *testing.T) {
 		t.Fatalf("got %v %v", ip, err)
 	}
 }
+
+func TestThreadsRefusedOnAlt(t *testing.T) {
+	cases := []struct {
+		path, body string
+		refused    bool
+	}{
+		{"/v1/messages", `{"model":"gpt-5","thread":{"type":"create"}}`, true},
+		{"/v1/messages/threads/thrd_1/messages", `{"model":"gpt-5"}`, true},
+		{"/v1/messages", `{"model":"gpt-5","thread":null}`, false},
+		{"/v1/messages", `{"model":"gpt-5","messages":[{"content":"thread"}]}`, false},
+		{"/v1/messages", `{"model":"claude-opus-5-5","thread":{"type":"create"}}`, false},
+		{"/v1/messages/threads/thrd_1/messages", `{"model":"claude-opus-5-5"}`, false},
+	}
+	for _, c := range cases {
+		base, got := setup(t, Config{Mode: "split"})
+		res, err := http.Post(base+c.path, "application/json", strings.NewReader(c.body))
+		if err != nil {
+			t.Fatal(err)
+		}
+		b, _ := io.ReadAll(res.Body)
+		res.Body.Close()
+		refused := res.StatusCode == 400 && strings.Contains(string(b), `"error_code":"thread_unsupported_request"`)
+		if refused != c.refused || refused == (got.name != "") {
+			t.Errorf("%s %s: status %d body %s reached %q", c.path, c.body, res.StatusCode, b, got.name)
+		}
+	}
+}

@@ -67,3 +67,5 @@ Anthropic token.**
 - `x-litellm-api-key` is forwarded to `ALT_BASE` and removed from requests to Anthropic.
 - `GET /v1/models` returns both APIs' lists merged, including aliases.
 - `claude-router-*` (LiteLLM's names for non-Claude models) goes to `ALT_BASE`.
+- Message threads are refused on the `ALT_BASE` route with `thread_unsupported_request`, so the client resends the full conversation.
+- Web search may still go through Anthropic, even when the session uses an `ALT_BASE` model: in `split` mode, any request naming a `claude-*` model goes to Anthropic.

@@ -7,6 +7,7 @@ import (
 	"cmp"
 	"context"
 	"crypto/tls"
+	"encoding/json"
 	"io"
 	"log"
 	"net"
@@ -60,9 +61,11 @@ func NewProxy(cfg Config, anthropicURL *url.URL, anthropicTransport http.RoundTr
 		}
 		start := time.Now()
 		route, proxy, model := "anthropic", anthropic, ""
+		var body []byte
 		if r.URL.Path == "/v1/messages" || strings.HasPrefix(r.URL.Path, "/v1/messages/") {
 			route, proxy = "alt", alt
-			body, err := io.ReadAll(r.Body)
+			var err error
+			body, err = io.ReadAll(r.Body)
 			if err != nil {
 				http.Error(w, "reading request body: "+err.Error(), http.StatusBadRequest)
 				return
@@ -76,11 +79,36 @@ func NewProxy(cfg Config, anthropicURL *url.URL, anthropicTransport http.RoundTr
 			}
 		}
 		rec := &statusRecorder{ResponseWriter: w}
+		refuse := route == "alt" && usesThread(r.URL.Path, body)
 		defer func() {
 			log.Printf("%s %s model=%q -> %s %d %s", r.Method, r.URL.Path, model, route, rec.status, time.Since(start).Round(time.Millisecond))
 		}()
+		if refuse {
+			refuseThread(rec)
+			return
+		}
 		proxy.ServeHTTP(rec, r)
 	})
+}
+
+// usesThread reports whether a request relies on a server-side message thread.
+func usesThread(path string, body []byte) bool {
+	if strings.HasPrefix(path, "/v1/messages/threads/") {
+		return true
+	}
+	var req struct {
+		Thread map[string]any `json:"thread"`
+	}
+	return json.Unmarshal(body, &req) == nil && req.Thread != nil
+}
+
+// refuseThread answers as Anthropic does for a model without threads, so the
+// client resends without one. Other APIs cannot hold Anthropic's threads, and a
+// gateway's wrapped version of this error hides the error code.
+func refuseThread(w http.ResponseWriter) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusBadRequest)
+	io.WriteString(w, `{"type":"error","error":{"type":"invalid_request_error","message":"message threads are not supported for this model. Send the request without thread.","details":{"error_code":"thread_unsupported_request"}}}`)
 }
 
 // dropOAuthBeta removes oauth-* flags from anthropic-beta.

@@ -13,7 +13,7 @@ services:
       LISTEN: 0.0.0.0:8443
       CERT_DIR: /certs
       MODE: ${MODE:-split}
-      ALT_BASE: https://llm.tessact.cloud
+      ALT_BASE: https://llm.tessact.cloud/anthropic
       DROP_OAUTH_BETA: "true"
       MODEL_ALIASES: deepseek=Tesseract/DeepSeek-V4.1-Flash
     read_only: true

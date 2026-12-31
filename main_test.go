@@ -123,6 +123,25 @@ func TestAltDropOAuthToken(t *testing.T) {
 	}
 }
 
+// Claude Code logged in with an API key sends it as x-api-key, not Authorization.
+func TestAltDropAnthropicAPIKey(t *testing.T) {
+	header := http.Header{"X-Api-Key": {"sk-ant-fake"}, "X-Litellm-Api-Key": {"sk-litellm"}}
+	for _, path := range []string{"/v1/messages", "/v1/messages/count_tokens"} {
+		base, got := setup(t, Config{Mode: "split", DropOAuthBeta: true})
+		post(t, base+path, `{"model":"gpt-5"}`, header)
+		if v, ok := got.header["X-Api-Key"]; got.name != "alt" || ok {
+			t.Errorf("%s: Anthropic API key reached %s: %q", path, got.name, v)
+		}
+		if got.header.Get("X-Litellm-Api-Key") != "sk-litellm" {
+			t.Errorf("%s: litellm key lost", path)
+		}
+		post(t, base+path, `{"model":"claude-x"}`, header)
+		if got.name != "anthropic" || got.header.Get("X-Api-Key") != "sk-ant-fake" {
+			t.Errorf("%s: login lost on the way to %s", path, got.name)
+		}
+	}
+}
+
 func TestAltAPIKey(t *testing.T) {
 	base, got := setup(t, Config{Mode: "basic", AltAPIKey: "sk-alt", DropOAuthBeta: true})
 	post(t, base+"/v1/messages", `{}`, ccHeaders)

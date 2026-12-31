@@ -52,7 +52,7 @@ Without Docker: `go build`, then `ALT_BASE=... ./cc-split`. Port 443 needs
 | `ALT_BASE` | required | Base URL of the other API |
 | `MODE` | `basic` (`split` in `compose.yaml`) | `basic`: all `/v1/messages` calls go to `ALT_BASE`. `split`: `claude-*` models go to Anthropic, the rest to `ALT_BASE` |
 | `MODEL_ALIASES` | empty | `name=model,name2=model2`. Requests for `name` go to `ALT_BASE` as `model` |
-| `DROP_OAUTH_BETA` | `false` (`true` in `compose.yaml`) | Remove your Anthropic OAuth token and `oauth-*` beta flags from `ALT_BASE` requests |
+| `DROP_OAUTH_BETA` | `false` (`true` in `compose.yaml`) | Remove your Anthropic OAuth token or API key and `oauth-*` beta flags from `ALT_BASE` requests |
 | `ALT_API_KEY` | empty | Key sent to `ALT_BASE` as `Authorization` and `x-api-key` |
 | `LISTEN` | `127.0.0.1:443` | Listen address |
 | `CERT_DIR` | `certs` | Directory holding the CA |
@@ -60,7 +60,7 @@ Without Docker: `go build`, then `ALT_BASE=... ./cc-split`. Port 443 needs
 | `UPSTREAM_IP` | empty | Connect to this IP instead of looking it up |
 
 **With `DROP_OAUTH_BETA=false` and no `ALT_API_KEY`, `ALT_BASE` receives your
-Anthropic token.**
+Anthropic token or API key.**
 
 ## Behaviour
 

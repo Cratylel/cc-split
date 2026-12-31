@@ -90,6 +90,32 @@ func TestModelsRequests(t *testing.T) {
 		check("alt", "", "sk-litellm", "1000"))
 }
 
+func TestModelsKeepAnthropicAPIKeyFromAlt(t *testing.T) {
+	var anthropicKey, altKey string
+	backend := func(key *string) *url.URL {
+		s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			*key = r.Header.Get("X-Api-Key")
+			io.WriteString(w, `{"data":[]}`)
+		}))
+		t.Cleanup(s.Close)
+		u, _ := url.Parse(s.URL)
+		return u
+	}
+	cfg := Config{Mode: "split", DropOAuthBeta: true, AltBase: backend(&altKey)}
+	p := httptest.NewServer(NewProxy(cfg, backend(&anthropicKey), http.DefaultTransport))
+	defer p.Close()
+	req, _ := http.NewRequest("GET", p.URL+"/v1/models", nil)
+	req.Header.Set("X-Api-Key", "sk-ant-fake")
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	res.Body.Close()
+	if anthropicKey != "sk-ant-fake" || altKey != "" {
+		t.Errorf("anthropic got key %q, alt got %q", anthropicKey, altKey)
+	}
+}
+
 func TestModelsOneSideFails(t *testing.T) {
 	status, data := models(t, Config{Mode: "split"}, reply(200, anthropicList), reply(401, `{}`))
 	if status != 200 || !slices.Equal(ids(data), []string{"claude-a"}) {

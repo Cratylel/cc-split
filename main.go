@@ -44,6 +44,7 @@ func NewProxy(cfg Config, anthropicURL *url.URL, anthropicTransport http.RoundTr
 			r.SetURL(cfg.AltBase)
 			if cfg.DropOAuthBeta {
 				r.Out.Header.Del("Authorization") // carries the OAuth token
+				r.Out.Header.Del("X-Api-Key")     // carries an API key login
 				dropOAuthBeta(r.Out.Header)
 			}
 			if cfg.AltAPIKey != "" {

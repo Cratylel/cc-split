@@ -142,6 +142,17 @@ func TestAltDropAnthropicAPIKey(t *testing.T) {
 	}
 }
 
+// A key for ALT_BASE can also come as x-api-key, from ANTHROPIC_CUSTOM_HEADERS.
+func TestAltKeepsItsOwnAPIKey(t *testing.T) {
+	base, got := setup(t, Config{Mode: "split", DropOAuthBeta: true})
+	for _, key := range []string{"sk-litellm", "Bearer sk-litellm"} {
+		post(t, base+"/v1/messages", `{"model":"gpt-5"}`, http.Header{"X-Api-Key": {key}})
+		if got.name != "alt" || got.header.Get("X-Api-Key") != key {
+			t.Errorf("%s got key %q, want %q", got.name, got.header.Get("X-Api-Key"), key)
+		}
+	}
+}
+
 func TestAltAPIKey(t *testing.T) {
 	base, got := setup(t, Config{Mode: "basic", AltAPIKey: "sk-alt", DropOAuthBeta: true})
 	post(t, base+"/v1/messages", `{}`, ccHeaders)
